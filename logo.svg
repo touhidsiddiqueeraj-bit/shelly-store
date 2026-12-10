@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Shelly logo">
+  <defs>
+    <linearGradient id="shelly-gradient" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF"/>
+      <stop offset="0.55" stop-color="#A95CF0"/>
+      <stop offset="1" stop-color="#FF77B9"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#shelly-gradient)"/>
+  <path d="M100 108V92a28 28 0 0 1 56 0v16" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  <path d="M80 104h96a8 8 0 0 1 8 8.2l-6.4 72A20 20 0 0 1 157.6 202h-59.2a20 20 0 0 1-20-17.8L72 112.2a8 8 0 0 1 8-8.2Z" fill="#FFFFFF"/>
+  <path d="M188 58l5.6 14.8L208 78l-14.4 5.2L188 98l-5.6-14.8L168 78l14.4-5.2Z" fill="#FFFFFF"/>
+</svg>

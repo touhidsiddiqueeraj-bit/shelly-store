@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK typing data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+      - name: Syntax check
+        run: python3 -m py_compile shelly_store.py selftest.py
+      - name: Data-layer self-check
+        run: python3 selftest.py
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source bundle
+        run: |
+          mkdir -p dist
+          zip -r "dist/shelly-store-${GITHUB_REF_NAME}.zip" \
+            shelly_store.py style.css selftest.py logo.svg logo.png \
+            shelly-store shelly-store.desktop README.md LICENSE .gitignore
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

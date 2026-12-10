@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shelly
+GenericName=App Store
+Comment=Discover, install, update and remove apps
+Exec=/home/touhid/Projects/shelly-store/shelly-store
+Icon=org.shelly.Store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;packages;install;update;uninstall;
+StartupWMClass=org.shelly.Store
