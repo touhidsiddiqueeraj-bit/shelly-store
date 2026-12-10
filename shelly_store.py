@@ -131,6 +131,9 @@ class DesktopIndex:
         self.by_package_name = {}
         self.by_name = {}
         self.by_id = {}
+        self.by_package_path = {}
+        self.by_name_path = {}
+        self.by_id_path = {}
         self._load()
 
     def _load(self):
@@ -166,11 +169,28 @@ class DesktopIndex:
             package = owners.get(path)
             if package:
                 self.by_package[package] = icon
+                self.by_package_path[package] = path
                 if entry["name"]:
                     self.by_package_name[package] = entry["name"]
             if entry["name"]:
                 self.by_name[entry["name"].lower()] = icon
+                self.by_name_path[entry["name"].lower()] = path
             self.by_id[desktop_id.lower()] = icon
+            self.by_id_path[desktop_id.lower()] = path
+
+    def path_for(self, *keys):
+        for key in keys:
+            if not key:
+                continue
+            key = str(key)
+            if key in self.by_package_path:
+                return self.by_package_path[key]
+            low = key.lower()
+            if low in self.by_name_path:
+                return self.by_name_path[low]
+            if low in self.by_id_path:
+                return self.by_id_path[low]
+        return None
 
     def icon_for(self, *keys):
         for key in keys:
@@ -1054,6 +1074,7 @@ class StoreWindow(Adw.ApplicationWindow):
             "backend": (installed or {}).get("backend")
             or self.installed_backends.get(name)
             or package.get("_backend", "standard"),
+            "app_id": (installed or {}).get("app_id") or name,
             "installed": is_installed,
             "size": package.get("Size") or package.get("InstalledSize") or 0,
             "url": package.get("Url") or "",
@@ -1250,10 +1271,11 @@ class StoreWindow(Adw.ApplicationWindow):
         action = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         action.set_valign(Gtk.Align.CENTER)
         if item.get("installed"):
-            button = make_pill("Uninstall", "danger", lambda: self._confirm_remove(item))
+            if self.desktop.path_for(item.get("app_id"), item["name"], item.get("label")):
+                action.append(make_pill("Open", "install", lambda: self._open_app(item)))
+            action.append(make_pill("Uninstall", "danger", lambda: self._confirm_remove(item)))
         else:
-            button = make_pill("Install", "install", lambda: self._install(item))
-        action.append(button)
+            action.append(make_pill("Install", "install", lambda: self._install(item)))
         hero.append(action)
         inner.append(hero)
 
@@ -1300,6 +1322,16 @@ class StoreWindow(Adw.ApplicationWindow):
             self.back_button.set_visible(False)
 
     # -- actions -----------------------------------------------------------
+
+    def _open_app(self, item):
+        path = self.desktop.path_for(item.get("app_id"), item["name"], item.get("label"))
+        try:
+            info = Gio.DesktopAppInfo.new_from_filename(path) if path else None
+            if info is None:
+                raise GLib.Error("no desktop entry")
+            info.launch(None, None)
+        except GLib.Error:
+            self.toast_overlay.add_toast(Adw.Toast.new("Could not open this app"))
 
     def _start_operation(self, title, argv, message):
         if self._op is not None and not self._op._done:
