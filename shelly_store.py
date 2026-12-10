@@ -612,6 +612,7 @@ class OperationWindow(Gtk.Window):
         content.append(footer)
 
         self.set_child(content)
+        self.present()
         GLib.idle_add(self._start)
 
     def _start(self):
@@ -688,6 +689,7 @@ class StoreWindow(Adw.ApplicationWindow):
         self.search_token = 0
         self._search_timer = 0
         self._pending = 0
+        self._op = None
         self.curated_sections = {}
 
         self._build_shell()
@@ -1299,11 +1301,20 @@ class StoreWindow(Adw.ApplicationWindow):
 
     # -- actions -----------------------------------------------------------
 
+    def _start_operation(self, title, argv, message):
+        if self._op is not None and not self._op._done:
+            self._op.present()
+            return
+        self._op = OperationWindow(self, title, argv, lambda: self._after_action(message))
+
     def _install(self, item):
         backend = item.get("backend", "standard")
-        argv = ["pkexec", "shelly", "install", backend, item["name"], "--no-confirm"]
-        title = f"Installing {item.get('label') or item['name']}"
-        OperationWindow(self, title, argv, lambda: self._after_action(f"{item.get('label') or item['name']} installed"))
+        name = item.get("label") or item["name"]
+        self._start_operation(
+            f"Installing {name}",
+            ["pkexec", "shelly", "install", backend, item["name"], "--no-confirm"],
+            f"{name} installed",
+        )
 
     def _confirm_remove(self, item):
         dialog = Adw.MessageDialog(
@@ -1331,7 +1342,8 @@ class StoreWindow(Adw.ApplicationWindow):
             argv = ["pkexec", "shelly", "remove", "aur", item["name"], "--no-confirm"]
         else:
             argv = ["pkexec", "shelly", "remove", "standard", item["name"], "--no-confirm"]
-        OperationWindow(self, f"Uninstalling {item.get('label') or item['name']}", argv, lambda: self._after_action(f"{item.get('label') or item['name']} removed"))
+        name = item.get("label") or item["name"]
+        self._start_operation(f"Uninstalling {name}", argv, f"{name} removed")
 
     def _confirm_update_all(self):
         count = len(self.updates)
@@ -1349,8 +1361,11 @@ class StoreWindow(Adw.ApplicationWindow):
         dialog.present()
 
     def _update_all(self):
-        argv = ["pkexec", "shelly", "upgrade", "all", "--no-confirm"]
-        OperationWindow(self, "Updating the system", argv, lambda: self._after_action("Updates installed"))
+        self._start_operation(
+            "Updating the system",
+            ["pkexec", "shelly", "upgrade", "all", "--no-confirm"],
+            "Updates installed",
+        )
 
     def _after_action(self, message):
         if self.nav_view.get_navigation_stack().get_n_items() > 1:
